@@ -35,6 +35,7 @@ All game logic lives in `src/hooks/useGameState.ts`. There is **one central hook
 - All mutations use immutable `setGameState(prev => ({ ...prev, ... }))` — never direct mutation
 - State persists to `localStorage` under key `'noir-narrative-game'`
 - Actions are `useCallback` closures returned from the hook and passed as props
+- **Every hook action must be wired end-to-end**: returned from hook → destructured in `Index.tsx` → passed as prop → UI trigger. See `feature-wiring.instructions.md`.
 
 ### Key Files
 | File | Status | Purpose |
@@ -69,6 +70,9 @@ All game logic lives in `src/hooks/useGameState.ts`. There is **one central hook
 - Prefer Tailwind utilities; custom CSS only for complex animated game-specific styles
 
 Avoid inline styles in React components when possible (some validators flag `style={{ ... }}`); prefer Tailwind utilities and Tailwind arbitrary properties (e.g. `[--sidebar-width:16rem]`).
+
+### No Hardcoded Genre Text
+Never hardcode pack names ("Noir Narratives", "Gothic Horror", etc.) in component files. Always derive from `getGenrePack(gameState.genrePackId)?.name`. This applies to titles, modal headings, rules copy, and any other display text.
 
 ### Game Content
 - All content is genre-scoped — retrieved via `getGenrePack(genre)` from `src/data/gameContent.ts`

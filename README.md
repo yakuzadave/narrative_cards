@@ -1,77 +1,102 @@
-# Welcome to your Lovable project
+# Narrative Cards
 
-## Project info
+A browser-based, **pass-and-play collaborative storytelling card game**. Players build a shared narrative across 9 scenes (3 Acts) using a hand of typed cards. Multiple genre packs are included — Noir Mystery, Sci-Fi Conspiracy, Gothic Horror, and Western Outlaw.
 
-**URL**: https://lovable.dev/projects/REPLACE_WITH_PROJECT_ID
+No server required. Everything runs in the browser; game state is persisted to `localStorage`.
 
-## How can I edit this code?
+---
 
-There are several ways of editing your application.
+## Quick start
 
-**Use Lovable**
-
-Simply visit the [Lovable Project](https://lovable.dev/projects/REPLACE_WITH_PROJECT_ID) and start prompting.
-
-Changes made via Lovable will be committed automatically to this repo.
-
-**Use your preferred IDE**
-
-If you want to work locally using your own IDE, you can clone this repo and push changes. Pushed changes will also be reflected in Lovable.
-
-The only requirement is having Node.js & npm installed - [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating)
-
-Follow these steps:
+Requires [Node.js 18+](https://nodejs.org/).
 
 ```sh
-# Step 1: Clone the repository using the project's Git URL.
-git clone <YOUR_GIT_URL>
-
-# Step 2: Navigate to the project directory.
-cd <YOUR_PROJECT_NAME>
-
-# Step 3: Install the necessary dependencies.
-npm i
-
-# Step 4: Start the development server with auto-reloading and an instant preview.
-npm run dev
+git clone https://github.com/yakuzadave/narrative_cards.git
+cd narrative_cards
+npm install
+npm run dev        # http://localhost:8080
 ```
 
-**Edit a file directly in GitHub**
+Other commands:
 
-- Navigate to the desired file(s).
-- Click the "Edit" button (pencil icon) at the top right of the file view.
-- Make your changes and commit the changes.
+```sh
+npm run build      # Production build → dist/
+npm run lint       # ESLint
+npx tsc -p tsconfig.app.json --noEmit   # Type-check only
+```
 
-**Use GitHub Codespaces**
+---
 
-- Navigate to the main page of your repository.
-- Click on the "Code" button (green button) near the top right.
-- Select the "Codespaces" tab.
-- Click on "New codespace" to launch a new Codespace environment.
-- Edit files directly within the Codespace and commit and push your changes once you're done.
+## How to play
 
-## What technologies are used for this project?
+1. **Setup** — choose a genre pack and enter player names (2–4 players).
+2. **Draft** — review your character, theme agenda, and starting hand. Each player gets one free re-roll.
+3. **Play** — on your turn, play a card from your hand and narrate what happens. Cards create and manipulate *Facts* — the story's established truths. Two meters track the narrative:
+   - **Tension** (0–10) — story intensity; spent to Resolve facts
+   - **Coherence** (0–10) — story consistency; lost when you contradict facts
+4. **Scene End** — once every player has played, the scene closes and a new prompt begins.
+5. **Scoring** — after 9 scenes each player marks up to 3 log entries that match their secret Theme Agenda for bonus points.
+6. **End** — leaderboard, full story replay, and facts summary.
 
-This project is built with:
+---
 
-- Vite
-- TypeScript
-- React
-- shadcn-ui
-- Tailwind CSS
+## Tech stack
 
-## Project reference documentation
+| Layer | Technology |
+|---|---|
+| Framework | React 18.3 + TypeScript 5.8 |
+| Build | Vite 5 (`@vitejs/plugin-react-swc`) |
+| Styling | Tailwind CSS 3.4 + CSS custom properties |
+| Components | shadcn/ui (Radix UI primitives) |
+| Routing | React Router DOM v6 |
+| Icons | Lucide React |
 
-- See `docs/PROJECT_REFERENCE.md` for architecture, state machine, and data model diagrams.
+---
 
-## How can I deploy this project?
+## Project structure
 
-Simply open [Lovable](https://lovable.dev/projects/REPLACE_WITH_PROJECT_ID) and click on Share -> Publish.
+```
+src/
+  data/gameContent.ts       # Genre packs — characters, cards, prompts (source of truth)
+  hooks/useGameState.ts     # All game logic and state mutations (one central hook)
+  types/gameTypes.ts        # All TypeScript types
+  pages/Index.tsx           # Phase router (setup → draft → play → scoring → end)
+  components/
+    screens/                # One component per game phase
+    game/                   # Game widgets: cards, meters, facts, log, modals
+    ui/                     # shadcn/Radix UI primitives
+  index.css                 # Design tokens and game-specific CSS classes
+```
 
-## Can I connect a custom domain to my Lovable project?
+---
 
-Yes, you can!
+## Adding content
 
-To connect a domain, navigate to Project > Settings > Domains and click Connect Domain.
+All game content lives in `src/data/gameContent.ts`. To add a new genre pack:
 
-Read more here: [Setting up a custom domain](https://docs.lovable.dev/features/custom-domain#custom-domain)
+1. Define `characters`, `themeAgendas`, `gameCards`, and `scenePrompts` arrays.
+2. Assemble them into a `GenrePack` object and append it to `GENRE_PACKS`.
+3. `getGenrePack(id)` picks it up automatically — no other changes needed.
+
+See [`docs/PROJECT_REFERENCE.md`](docs/PROJECT_REFERENCE.md) for the full data model, architecture diagrams, and extension points.
+
+---
+
+## Documentation
+
+- [`docs/PROJECT_REFERENCE.md`](docs/PROJECT_REFERENCE.md) — architecture overview, state machine, domain model, file-by-file guide
+- [`docs/diagrams/app-diagram.md`](docs/diagrams/app-diagram.md) — rendered Mermaid component and sequence diagrams
+- [`.github/copilot-instructions.md`](.github/copilot-instructions.md) — project conventions for AI-assisted development
+
+---
+
+## Deployment
+
+The app is a fully static SPA — build output is a plain `dist/` folder that can be served from any static host:
+
+```sh
+npm run build
+# deploy dist/ to GitHub Pages, Netlify, Vercel, Cloudflare Pages, etc.
+```
+
+No environment variables or server-side configuration needed.

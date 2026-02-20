@@ -5,6 +5,33 @@ applyTo: "src/components/**"
 
 # UI Component Guidelines
 
+## Genre-Dynamic Text — Hard Rule
+**Never hardcode genre names, flavor text, or pack-specific strings in component files.**
+
+All pack-specific text (title, tagline, description copy) must be derived from the active genre pack:
+
+```typescript
+import { getGenrePack } from '@/data/gameContent';
+
+// In your component:
+const genrePack = getGenrePack(gameState.genrePackId);
+const genreName = genrePack?.name ?? 'Narrative Game';
+```
+
+❌ These are always wrong:
+```tsx
+<h1>Noir Narratives</h1>
+<DialogTitle>Noir Narratives — Quick Rules</DialogTitle>
+```
+
+✅ Correct pattern:
+```tsx
+<h1>{genreName}</h1>
+<RulesModal genreName={genreName} />
+```
+
+Pass `genreName` as a prop to any child that needs it. Components in `src/components/game/` should accept a `genreName?: string` prop with a safe fallback default.
+
 ## Screen Component Pattern
 Each game phase maps to one screen component in `src/components/screens/`. `Index.tsx` passes `gameState` and action callbacks as props — screen components are purely presentational with respect to game logic.
 
@@ -64,6 +91,20 @@ Use Tailwind game tokens (not raw hex or arbitrary values):
 ## Typography
 - `font-cinzel` — scene titles, card names, headings
 - `font-crimson` — body text, card descriptions, narration
+
+## Turn-Aware UX Patterns
+
+### Auto-open current player's hand
+When it becomes a player's turn, their hand should open automatically. Use a `useEffect` that triggers whenever `isCurrentPlayer` becomes true:
+
+```typescript
+const [showHand, setShowHand] = useState(isCurrentPlayer);
+useEffect(() => {
+  if (isCurrentPlayer) setShowHand(true);
+}, [isCurrentPlayer]);
+```
+
+This removes friction for the active player and keeps hands collapsed for non-active players by default.
 
 ## shadcn/ui Primitives
 Always prefer an existing shadcn component before building custom. Import from `@/components/ui/`:

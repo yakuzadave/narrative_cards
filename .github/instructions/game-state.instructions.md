@@ -79,6 +79,58 @@ No backward phase transitions except `play ↔ scene-end` for review.
 - Theme agenda bonus (up to 3 pts/player) awarded in the `scoring` phase — manual log selection
 - Never auto-award theme agenda points; require explicit player confirmation
 
+## Deck Exhaustion
+When the draw deck runs out, shuffle the discard pile into a new draw deck rather than silently failing to draw:
+
+```typescript
+if (prev.drawDeck.length > 0) {
+  updatedPlayer.hand.push(prev.drawDeck[0]);
+  nextDeck = prev.drawDeck.slice(1);
+  nextDiscard = [...prev.discardPile, card];
+} else if (prev.discardPile.length > 0) {
+  const reshuffled = shuffleArray([...prev.discardPile]);
+  updatedPlayer.hand.push(reshuffled[0]);
+  nextDeck = reshuffled.slice(1);
+  nextDiscard = [card];  // played card starts the new discard
+} else {
+  nextDeck = [];  // deck truly empty — hand stays short
+}
+```
+
+Never silently skip the draw (`if (drawDeck.length > 0) draw()` with no else). Players should always maintain a full hand when possible.
+
+## Scene State Consistency
+The `Scene` object has two responsibilities — display info (prompt, act, spotlight) **and** a record of what happened (`cardsPlayed`). Both must be kept in sync:
+
+- Every `playCard` call must append `{ playerId, cardId }` to `currentScene.cardsPlayed`
+- Use a nested spread to update the scene immutably:
+
+```typescript
+currentScene: prev.currentScene ? {
+  ...prev.currentScene,
+  cardsPlayed: [...prev.currentScene.cardsPlayed, { playerId, cardId }]
+} : null,
+```
+
+## Derived State — Read from State, Not UI
+If the hook computes and stores a derived boolean (e.g. `needsResolution`), **screens must read it from `gameState`** — never recompute the same derivation independently in a component.
+
+❌ Anti-pattern:
+```typescript
+// In GameplayScreen — duplicates hook logic
+const hasResolve = gameState.log
+  .filter(l => l.sceneNumber === gameState.sceneCount)
+  .some(l => l.cardPlayed.name === 'Resolve');
+```
+
+✅ Correct:
+```typescript
+// Read the field the hook already computed
+const needsResolution = gameState.needsResolution;
+```
+
+If you need a new derived value in the UI, add it to `GameState` and compute it in the hook.
+
 ## State Persistence
 - Key: `'noir-narrative-game'`
 - Serialize full `GameState` after every meaningful update
