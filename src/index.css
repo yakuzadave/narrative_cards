@@ -1,0 +1,225 @@
+@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=Crimson+Pro:ital,wght@0,400;0,500;0,600;1,400&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    /* Noir palette - dark and moody */
+    --background: 20 10% 8%;
+    --foreground: 40 30% 92%;
+
+    --card: 20 8% 12%;
+    --card-foreground: 40 30% 92%;
+
+    --popover: 20 10% 10%;
+    --popover-foreground: 40 30% 92%;
+
+    --primary: 35 50% 65%;
+    --primary-foreground: 20 10% 8%;
+
+    --secondary: 20 8% 18%;
+    --secondary-foreground: 40 30% 88%;
+
+    --muted: 20 6% 16%;
+    --muted-foreground: 40 10% 55%;
+
+    --accent: 35 50% 65%;
+    --accent-foreground: 20 10% 8%;
+
+    --destructive: 0 65% 50%;
+    --destructive-foreground: 40 30% 95%;
+
+    --border: 35 20% 25%;
+    --input: 20 8% 20%;
+    --ring: 35 50% 65%;
+
+    --radius: 0.375rem;
+
+    /* Game-specific tokens */
+    --tension: 0 70% 55%;
+    --tension-glow: 0 80% 45%;
+    --coherence: 210 60% 55%;
+    --coherence-glow: 210 70% 45%;
+    --gold: 35 50% 65%;
+    --gold-bright: 40 70% 70%;
+    --cream: 40 30% 92%;
+    --noir-shadow: 0 8px 32px rgba(0, 0, 0, 0.6);
+
+    /* Card type colors */
+    --card-element: 45 60% 50%;
+    --card-event: 0 50% 50%;
+    --card-move: 210 50% 50%;
+    --card-character: 280 40% 50%;
+    --card-secret: 270 60% 40%;
+
+    --sidebar-background: 20 10% 8%;
+    --sidebar-foreground: 40 30% 92%;
+    --sidebar-primary: 35 50% 65%;
+    --sidebar-primary-foreground: 20 10% 8%;
+    --sidebar-accent: 20 8% 18%;
+    --sidebar-accent-foreground: 40 30% 88%;
+    --sidebar-border: 35 20% 25%;
+    --sidebar-ring: 35 50% 65%;
+  }
+
+  .dark {
+    --background: 20 10% 8%;
+    --foreground: 40 30% 92%;
+    --card: 20 8% 12%;
+    --card-foreground: 40 30% 92%;
+    --popover: 20 10% 10%;
+    --popover-foreground: 40 30% 92%;
+    --primary: 35 50% 65%;
+    --primary-foreground: 20 10% 8%;
+    --secondary: 20 8% 18%;
+    --secondary-foreground: 40 30% 88%;
+    --muted: 20 6% 16%;
+    --muted-foreground: 40 10% 55%;
+    --accent: 35 50% 65%;
+    --accent-foreground: 20 10% 8%;
+    --destructive: 0 65% 50%;
+    --destructive-foreground: 40 30% 95%;
+    --border: 35 20% 25%;
+    --input: 20 8% 20%;
+    --ring: 35 50% 65%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply bg-background text-foreground antialiased;
+    font-family: 'Crimson Pro', Georgia, serif;
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    font-family: 'Cinzel', serif;
+    letter-spacing: 0.02em;
+  }
+}
+
+@layer components {
+  .noir-card {
+    @apply bg-card border border-border rounded-md p-4 shadow-lg;
+    box-shadow: var(--noir-shadow);
+    background-image: linear-gradient(
+      135deg,
+      hsl(var(--card)) 0%,
+      hsl(20 8% 10%) 100%
+    );
+  }
+
+  .noir-button {
+    @apply px-6 py-3 rounded font-semibold transition-all duration-200;
+    @apply bg-primary text-primary-foreground;
+    @apply hover:brightness-110 active:scale-95;
+    font-family: 'Cinzel', serif;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+  }
+
+  .noir-button-secondary {
+    @apply noir-button bg-secondary text-secondary-foreground;
+    @apply border border-border hover:border-primary;
+  }
+
+  .meter-tension {
+    background: linear-gradient(90deg, hsl(var(--tension)) 0%, hsl(var(--tension-glow)) 100%);
+  }
+
+  .meter-coherence {
+    background: linear-gradient(90deg, hsl(var(--coherence)) 0%, hsl(var(--coherence-glow)) 100%);
+  }
+
+  .game-card {
+    @apply relative rounded-lg overflow-hidden transition-all duration-300;
+    @apply hover:scale-105 hover:shadow-xl cursor-pointer;
+    background: linear-gradient(145deg, hsl(var(--card)) 0%, hsl(20 6% 8%) 100%);
+    border: 1px solid hsl(var(--border));
+  }
+
+  .game-card-element {
+    border-top: 3px solid hsl(var(--card-element));
+  }
+
+  .game-card-event {
+    border-top: 3px solid hsl(var(--card-event));
+  }
+
+  .game-card-move {
+    border-top: 3px solid hsl(var(--card-move));
+  }
+
+  .game-card-character {
+    border-top: 3px solid hsl(var(--card-character));
+  }
+
+  .game-card-secret {
+    border-top: 3px solid hsl(var(--card-secret));
+    background: linear-gradient(145deg, hsl(270 30% 12%) 0%, hsl(270 20% 8%) 100%);
+  }
+
+  .gold-text {
+    color: hsl(var(--gold));
+  }
+
+  .gold-glow {
+    text-shadow: 0 0 10px hsl(var(--gold) / 0.5);
+  }
+
+  .paper-texture {
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 400 400' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+    background-blend-mode: overlay;
+    opacity: 0.03;
+  }
+
+  .scene-spotlight {
+    @apply relative;
+  }
+
+  .scene-spotlight::before {
+    content: '';
+    @apply absolute inset-0 rounded-full;
+    background: radial-gradient(circle, hsl(var(--gold) / 0.15) 0%, transparent 70%);
+    pointer-events: none;
+  }
+
+  .fact-open {
+    @apply border-l-4;
+    border-left-color: hsl(var(--gold));
+  }
+
+  .fact-resolved {
+    @apply border-l-4 opacity-70;
+    border-left-color: hsl(var(--coherence));
+  }
+
+  .scroll-noir {
+    scrollbar-width: thin;
+    scrollbar-color: hsl(var(--border)) transparent;
+  }
+
+  .scroll-noir::-webkit-scrollbar {
+    width: 6px;
+  }
+
+  .scroll-noir::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  .scroll-noir::-webkit-scrollbar-thumb {
+    background: hsl(var(--border));
+    border-radius: 3px;
+  }
+}
+
+@layer utilities {
+  .animate-pulse-slow {
+    animation: pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+  }
+}
