@@ -1,10 +1,14 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 
 import {
   AlertCircle,
   AlertTriangle,
   BookOpen,
   ChevronRight,
+  Layers,
+  Eye,
+  EyeOff,
+  Plus,
   RotateCcw,
 } from 'lucide-react';
 
@@ -16,6 +20,8 @@ import { PlayerHand } from '@/components/game/PlayerHand';
 import { RulesModal } from '@/components/game/RulesModal';
 import { SceneLog } from '@/components/game/SceneLog';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import {
   Tabs,
   TabsContent,
@@ -38,6 +44,7 @@ interface GameplayScreenProps {
   onNextScene: () => void;
   onReset: () => void;
   onRetcon: () => void;
+  onAddFact: (text: string, creatorId: string, isSecret: boolean) => void;
 }
 
 export function GameplayScreen({
@@ -47,11 +54,16 @@ export function GameplayScreen({
   onNextScene,
   onReset,
   onRetcon,
+  onAddFact,
 }: GameplayScreenProps) {
   const [selectedCardId, setSelectedCardId] = useState<string | undefined>();
   const [showPlayModal, setShowPlayModal] = useState(false);
   const [showRules, setShowRules] = useState(false);
   const [showContradiction, setShowContradiction] = useState(false);
+  const [factText, setFactText] = useState('');
+  const [factIsSecret, setFactIsSecret] = useState(false);
+  const [dismissedActBreak, setDismissedActBreak] = useState<number>(0);
+  const factInputRef = useRef<HTMLInputElement>(null);
 
   const genrePack = getGenrePack(gameState.genrePackId);
   const genreName = genrePack?.name ?? 'Narrative Game';
@@ -73,12 +85,21 @@ export function GameplayScreen({
   };
 
   const spotlightPlayer = gameState.players.find(p => p.id === gameState.currentScene?.spotlightPlayerId);
-  const allPlayersPlayed = gameState.playersPlayedThisScene.length >= gameState.players.length;
 
-  const isFinalScene = gameState.sceneCount === 9;
-  const hasResolutionThisScene = gameState.log
-    .filter(l => l.sceneNumber === gameState.sceneCount)
-    .some(l => l.cardPlayed.name === 'Resolve');
+  // Show act-break banner when entering scene 4 (Act 2) or scene 7 (Act 3)
+  const currentAct = gameState.currentScene?.act ?? 1;
+  const isActOpeningScene = (gameState.sceneCount === 4 || gameState.sceneCount === 7) &&
+    gameState.playersPlayedThisScene.length === 0;
+  const showActBreak = isActOpeningScene && dismissedActBreak !== gameState.sceneCount;
+
+  const handleSubmitFact = () => {
+    const text = factText.trim();
+    if (!text || !currentPlayer) return;
+    onAddFact(text, currentPlayer.id, factIsSecret);
+    setFactText('');
+    setFactIsSecret(false);
+    factInputRef.current?.focus();
+  };
 
   return (
     <div className="min-h-screen p-2 md:p-4">
@@ -118,6 +139,25 @@ export function GameplayScreen({
             </Button>
           </div>
         </div>
+
+        {/* Act Break Banner */}
+        {showActBreak && (
+          <div className="noir-card p-4 border-gold/50 bg-gold/5 text-center">
+            <p className="font-display text-2xl gold-text mb-1">Act {currentAct} Begins</p>
+            <p className="text-sm text-muted-foreground italic mb-3">
+              {currentAct === 2
+                ? 'The story deepens. Complications mount and alliances shift.'
+                : 'The final act. Time to face what you have built — and bring it home.'}
+            </p>
+            <button
+              type="button"
+              onClick={() => setDismissedActBreak(gameState.sceneCount)}
+              className="text-xs text-muted-foreground hover:text-foreground transition-colors underline"
+            >
+              Continue to Scene {gameState.sceneCount}
+            </button>
+          </div>
+        )}
 
         {/* Scene Info */}
         {gameState.currentScene && (
@@ -165,6 +205,14 @@ export function GameplayScreen({
                 />
               </div>
             </div>
+
+            {/* Deck / discard count */}
+            <div className="flex items-center gap-1.5 mt-3 text-xs text-muted-foreground">
+              <Layers className="w-3.5 h-3.5" />
+              <span>{gameState.drawDeck.length} in deck</span>
+              <span className="text-border">·</span>
+              <span>{gameState.discardPile.length} discarded</span>
+            </div>
           </div>
         )}
 
@@ -179,7 +227,7 @@ export function GameplayScreen({
                 </p>
               </div>
               
-              {isFinalScene && !hasResolutionThisScene ? (
+              {gameState.needsResolution ? (
                 <div className="flex items-center gap-2 text-destructive">
                   <AlertCircle className="w-5 h-5" />
                   <span className="text-sm">Final scene needs at least one Resolve!</span>
@@ -227,6 +275,42 @@ export function GameplayScreen({
               <div className="p-4">
                 <TabsContent value="facts" className="mt-0">
                   <FactsList facts={gameState.facts} />
+                  {gameState.phase === 'play' && currentPlayer && (
+                    <div className="mt-3 pt-3 border-t border-border space-y-2">
+                      <Label className="text-xs text-muted-foreground">Add story fact</Label>
+                      <div className="flex gap-1.5">
+                        <Input
+                          ref={factInputRef}
+                          value={factText}
+                          onChange={e => setFactText(e.target.value)}
+                          onKeyDown={e => { if (e.key === 'Enter') handleSubmitFact(); }}
+                          placeholder="Enter a story fact…"
+                          className="h-8 text-xs"
+                          aria-label="New fact text"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setFactIsSecret(s => !s)}
+                          className="shrink-0 p-1.5 rounded border border-border hover:bg-secondary transition-colors"
+                          title={factIsSecret ? 'Mark as public' : 'Mark as secret'}
+                          aria-label={factIsSecret ? 'Mark as public' : 'Mark as secret'}
+                        >
+                          {factIsSecret
+                            ? <EyeOff className="w-4 h-4 text-purple-400" />
+                            : <Eye className="w-4 h-4 text-muted-foreground" />}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={handleSubmitFact}
+                          disabled={!factText.trim()}
+                          className="shrink-0 p-1.5 rounded bg-primary/20 hover:bg-primary/30 disabled:opacity-40 transition-colors"
+                          aria-label="Add fact"
+                        >
+                          <Plus className="w-4 h-4 text-primary" />
+                        </button>
+                      </div>
+                    </div>
+                  )}
                 </TabsContent>
                 <TabsContent value="log" className="mt-0">
                   <SceneLog log={gameState.log} currentScene={gameState.sceneCount} />

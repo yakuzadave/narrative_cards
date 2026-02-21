@@ -73,6 +73,7 @@ export function useGameState() {
       themeAgenda: shuffledAgendas[index],
       hand: [],
       points: 0,
+      themeBonus: 0,
       hasRerolled: false
     }));
 
@@ -231,6 +232,7 @@ export function useGameState() {
               if (factIndex !== -1 && newFacts[factIndex].isSecret && !newFacts[factIndex].revealed) {
                 newFacts[factIndex] = { ...newFacts[factIndex], revealed: true };
                 newCoherence = Math.min(10, newCoherence + 1);
+                pointsToPlayer = 1; // revealer earns +1 pt for surfacing a secret
                 narration = `${player.name} reveals a hidden truth: "${newFacts[factIndex].text}"`;
               }
             }
@@ -255,11 +257,13 @@ export function useGameState() {
               const factIndex = newFacts.findIndex(f => f.id === targetFactId);
               if (factIndex !== -1 && newFacts[factIndex].status === 'open') {
                 newTension = newTension - 2;
-                newFacts[factIndex] = { ...newFacts[factIndex], status: 'resolved' };
-                pointsToPlayer = 2;
+                const resolvedFact = newFacts[factIndex];
+                newFacts[factIndex] = { ...resolvedFact, status: 'resolved' };
+                // +2 to resolver, +1 extra if the fact had complications (complication payoff)
+                pointsToPlayer = 2 + (resolvedFact.complications.length > 0 ? 1 : 0);
                 
-                // Award 1 point to fact creator
-                const creatorIndex = updatedPlayers.findIndex(p => p.id === newFacts[factIndex].creatorId);
+                // Award 1 point to fact creator (if different from resolver)
+                const creatorIndex = updatedPlayers.findIndex(p => p.id === resolvedFact.creatorId);
                 if (creatorIndex !== -1 && creatorIndex !== playerIndex) {
                   updatedPlayers[creatorIndex] = {
                     ...updatedPlayers[creatorIndex],
@@ -267,14 +271,27 @@ export function useGameState() {
                   };
                 }
                 
-                narration = `${player.name} resolves: "${newFacts[factIndex].text}"`;
+                narration = `${player.name} resolves: "${resolvedFact.text}"`;
               }
             }
             break;
 
           case 'Confront':
             newTension = Math.min(10, newTension + 1);
-            narration = `${player.name} confronts the situation: ${narrationText || 'A confrontation ensues.'}`;
+            if (targetFactId) {
+              // Confrontation aimed at a specific fact — escalates it
+              const factIndex = newFacts.findIndex(f => f.id === targetFactId);
+              if (factIndex !== -1) {
+                const accusation = narrationText || 'A direct accusation is made.';
+                newFacts[factIndex] = {
+                  ...newFacts[factIndex],
+                  complications: [...newFacts[factIndex].complications, accusation]
+                };
+                narration = `${player.name} confronts "${newFacts[factIndex].text}": ${accusation}`;
+              }
+            } else {
+              narration = `${player.name} forces a confrontation. ${narrationText || 'A tense standoff unfolds.'}`;
+            }
             break;
         }
       } else if (card.type === 'element') {
@@ -397,9 +414,18 @@ export function useGameState() {
         completed: false
       };
 
+      // Spotlight bonus: award +1 pt to the player who had spotlight this scene
+      const completedSpotlightId = prev.currentScene?.spotlightPlayerId;
+      const playersWithSpotlightBonus = completedSpotlightId
+        ? prev.players.map(p =>
+            p.id === completedSpotlightId ? { ...p, points: p.points + 1 } : p
+          )
+        : prev.players;
+
       return {
         ...prev,
         phase: 'play',
+        players: playersWithSpotlightBonus,
         currentScene: scene,
         sceneCount: newSceneCount,
         usedPrompts: [...prev.usedPrompts, selectedPrompt.id],
@@ -453,14 +479,22 @@ export function useGameState() {
 
   const finishScoring = useCallback(() => {
     setGameState(prev => {
-      // Calculate final theme bonus points
       const updatedPlayers = prev.players.map(player => {
+        // Theme bonus: capped at 3, kept separate from in-game points
         const matchedEntries = prev.log.filter(
           entry => entry.playerId === player.id && entry.themeMatched
         );
+        const themeBonus = Math.min(3, matchedEntries.length);
+
+        // Callback bonus: facts with ≥ 2 callbacks award the creator +1 pt
+        const callbackBonus = prev.facts.filter(
+          f => f.creatorId === player.id && f.callbacks >= 2
+        ).length;
+
         return {
           ...player,
-          points: player.points + Math.min(3, matchedEntries.length)
+          themeBonus,
+          points: player.points + themeBonus + callbackBonus
         };
       });
 

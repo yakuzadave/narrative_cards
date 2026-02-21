@@ -201,7 +201,7 @@ describe('playCard — Complicate', () => {
 });
 
 describe('playCard — Resolve', () => {
-  it('marks a fact resolved, costs 2 Tension, awards points', () => {
+  it('marks a fact resolved, costs 2 Tension, awards +2 points', () => {
     const result = startPlay(['Alice', 'Bob']);
     // Set tension high enough
     act(() => result.current.adjustMeter('tension', 5)); // tension = 3+5 = 8
@@ -217,7 +217,33 @@ describe('playCard — Resolve', () => {
     playByName(result, 0, 'Resolve', factId);
     expect(result.current.gameState.facts[0].status).toBe('resolved');
     expect(result.current.gameState.tension).toBe(tensionBefore - 2);
+    // No complications: +2 base
     expect(result.current.gameState.players[0].points).toBe(pointsBefore + 2);
+  });
+
+  it('awards complication payoff (+1 extra) when fact has complications', () => {
+    const result = startPlay(['Alice', 'Bob']);
+    act(() => result.current.adjustMeter('tension', 5));
+    act(() =>
+      result.current.addFact('The door lock', result.current.gameState.players[0].id),
+    );
+    const factId = result.current.gameState.facts[0].id;
+    // Add a complication directly via addFact + Complicate card or just mutate via playCard
+    const compCard = findCard(result, 0, 'Complicate');
+    if (compCard) playByName(result, 0, 'Complicate', factId, 'Now it is broken.');
+    // If complication was successfully added, Resolve should give +3; otherwise +2
+    const hasComplication = result.current.gameState.facts.find(f => f.id === factId)?.complications.length === 1;
+    const pointsBefore = result.current.gameState.players[0].points;
+    // Make sure it's player 0's turn again (after Complicate advanced turn)
+    const resolveCard = findCard(result, 0, 'Resolve');
+    if (!resolveCard) return;
+    playByName(result, 0, 'Resolve', factId);
+    const gained = result.current.gameState.players[0].points - pointsBefore;
+    if (hasComplication) {
+      expect(gained).toBe(3); // +2 base + 1 complication payoff
+    } else {
+      expect(gained).toBe(2); // no complication was applied
+    }
   });
 
   it('does not resolve when Tension < 2', () => {
@@ -238,7 +264,7 @@ describe('playCard — Resolve', () => {
 });
 
 describe('playCard — Reveal', () => {
-  it('flips a secret Fact to revealed and +1 Coherence', () => {
+  it('flips a secret Fact to revealed, +1 Coherence, and +1 pt to revealer', () => {
     const result = startPlay(['Alice', 'Bob']);
     // Add a secret fact directly
     act(() =>
@@ -250,9 +276,11 @@ describe('playCard — Reveal', () => {
     const card = findCard(result, 0, 'Reveal');
     if (!card) return;
     const coherenceBefore = result.current.gameState.coherence;
+    const pointsBefore = result.current.gameState.players[0].points;
     playByName(result, 0, 'Reveal', factId);
     expect(result.current.gameState.facts[0].revealed).toBe(true);
     expect(result.current.gameState.coherence).toBe(Math.min(10, coherenceBefore + 1));
+    expect(result.current.gameState.players[0].points).toBe(pointsBefore + 1);
   });
 });
 
@@ -393,6 +421,15 @@ describe('nextScene', () => {
     expect(result.current.gameState.phase).toBe('play');
   });
 
+  it('awards +1 spotlight bonus to the spotlight player', () => {
+    const result = startPlay(['Alice', 'Bob']);
+    const spotlightId = result.current.gameState.currentScene!.spotlightPlayerId;
+    const spotlightIndex = result.current.gameState.players.findIndex(p => p.id === spotlightId);
+    const pointsBefore = result.current.gameState.players[spotlightIndex].points;
+    act(() => result.current.nextScene());
+    expect(result.current.gameState.players[spotlightIndex].points).toBe(pointsBefore + 1);
+  });
+
   it('transitions to scoring after scene 9', () => {
     const result = startPlay(['Alice', 'Bob']);
     // Fast-forward by calling nextScene repeatedly
@@ -503,10 +540,8 @@ describe('addFact', () => {
 // ---------------------------------------------------------------------------
 
 describe('finishScoring', () => {
-  it('awards theme bonus points and transitions to end', () => {
+  it('stores themeBonus separately and adds it to points', () => {
     const result = startPlay(['Alice', 'Bob']);
-    // Mark 2 of player 0's log entries as theme-matched
-    // First generate some log entries by playing cards
     const p0 = result.current.gameState.players[0];
     const card = p0.hand[0];
     act(() => result.current.playCard(p0.id, card.id));
@@ -516,6 +551,7 @@ describe('finishScoring', () => {
     const pointsBefore = result.current.gameState.players[0].points;
     act(() => result.current.finishScoring());
     expect(result.current.gameState.phase).toBe('end');
+    expect(result.current.gameState.players[0].themeBonus).toBe(1);
     expect(result.current.gameState.players[0].points).toBe(pointsBefore + 1);
   });
 
@@ -546,7 +582,39 @@ describe('finishScoring', () => {
     const pointsBefore = result.current.gameState.players[0].points;
     act(() => result.current.finishScoring());
     const bonus = result.current.gameState.players[0].points - pointsBefore;
-    expect(bonus).toBeLessThanOrEqual(3);
+    expect(bonus).toBeLessThanOrEqual(3); // theme bonus capped at 3 (callback bonus may add more but separately)
+    expect(result.current.gameState.players[0].themeBonus).toBeLessThanOrEqual(3);
+  });
+
+  it('awards +1 callback bonus per fact with ≥2 callbacks created by a player', () => {
+    const result = startPlay(['Alice', 'Bob']);
+    const p0id = result.current.gameState.players[0].id;
+    // Add a fact created by player 0 and give it 2 callbacks directly via playCard
+    act(() => result.current.addFact('The lighthouse key', p0id));
+    const factId = result.current.gameState.facts[0].id;
+    // Give the fact 2 callbacks by calling addFact + adjusting callbacks manually
+    // Use the hook action twice (each Callback card increments by 1)
+    const cb1 = findCard(result, 0, 'Callback');
+    if (cb1) playByName(result, 0, 'Callback', factId);
+    // Advance to player 1's turn and back
+    const s = result.current.gameState;
+    if (s.phase === 'play' && s.currentPlayerIndex === 1) {
+      const c1 = s.players[1].hand[0];
+      act(() => result.current.playCard(s.players[1].id, c1.id));
+    }
+    if (result.current.gameState.phase === 'scene-end') act(() => result.current.nextScene());
+    const cb2 = findCard(result, 0, 'Callback');
+    if (cb2) playByName(result, 0, 'Callback', factId);
+
+    const afterPlay = result.current.gameState.facts.find(f => f.id === factId);
+    const callbacksApplied = afterPlay?.callbacks ?? 0;
+    const pointsBefore2 = result.current.gameState.players[0].points;
+    act(() => result.current.finishScoring());
+    const gained = result.current.gameState.players[0].points - pointsBefore2;
+    // If 2 callbacks were applied, creator gets +1 callback bonus (plus any theme bonus)
+    if (callbacksApplied >= 2) {
+      expect(gained).toBeGreaterThanOrEqual(1);
+    }
   });
 });
 

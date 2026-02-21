@@ -1,4 +1,5 @@
 import {
+  AlertCircle,
   RotateCcw,
   Scroll,
   Star,
@@ -8,6 +9,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Separator } from '@/components/ui/separator';
+import { getGenrePack } from '@/data/gameContent';
 import { cn } from '@/lib/utils';
 import { GameState } from '@/types/gameTypes';
 
@@ -18,7 +20,17 @@ interface EndScreenProps {
 
 export function EndScreen({ gameState, onPlayAgain }: EndScreenProps) {
   const sortedPlayers = [...gameState.players].sort((a, b) => b.points - a.points);
-  const winner = sortedPlayers[0];
+  const topScore = sortedPlayers[0]?.points ?? 0;
+  const winners = sortedPlayers.filter(p => p.points === topScore);
+  const isTie = winners.length > 1;
+  const genrePack = getGenrePack(gameState.genrePackId);
+  const genreName = genrePack?.name ?? 'the narrative';
+
+  const openFacts = gameState.facts.filter(f => f.status === 'open' && f.revealed);
+  const resolvedFacts = gameState.facts.filter(f => f.status === 'resolved');
+
+  // Compute in-game points (total minus themeBonus) for display
+  const inGamePoints = (p: typeof sortedPlayers[0]) => p.points - (p.themeBonus ?? 0);
 
   return (
     <div className="min-h-screen p-4 md:p-8">
@@ -26,7 +38,7 @@ export function EndScreen({ gameState, onPlayAgain }: EndScreenProps) {
         <div className="text-center mb-8">
           <h1 className="font-display text-4xl gold-text gold-glow mb-2">The End</h1>
           <p className="text-muted-foreground italic">
-            The story has been told. The shadows have lifted... for now.
+            The curtain falls on {genreName}. The story has been told.
           </p>
         </div>
 
@@ -58,6 +70,13 @@ export function EndScreen({ gameState, onPlayAgain }: EndScreenProps) {
                     <p className="text-xs text-muted-foreground">
                       {player.character?.name} • {player.themeAgenda?.name}
                     </p>
+                    {/* Score breakdown */}
+                    <p className="text-xs text-muted-foreground mt-0.5">
+                      {inGamePoints(player)} in-game
+                      {(player.themeBonus ?? 0) > 0 && ` + ${player.themeBonus} theme`}
+                      {' = '}
+                      <span className="text-foreground font-medium">{player.points} total</span>
+                    </p>
                   </div>
                 </div>
                 <div className="flex items-center gap-2">
@@ -68,10 +87,16 @@ export function EndScreen({ gameState, onPlayAgain }: EndScreenProps) {
             ))}
           </div>
 
-          {winner && (
+          {isTie ? (
             <div className="text-center mt-6 p-4 bg-gold/10 rounded border border-gold/30">
               <p className="font-display text-lg text-gold">
-                🎭 {winner.name} wins with {winner.points} points! 🎭
+                🏆 Joint winners: {winners.map(w => w.name).join(' & ')} — {topScore} points each! 🏆
+              </p>
+            </div>
+          ) : sortedPlayers[0] && (
+            <div className="text-center mt-6 p-4 bg-gold/10 rounded border border-gold/30">
+              <p className="font-display text-lg text-gold">
+                🎭 {sortedPlayers[0].name} wins with {topScore} points! 🎭
               </p>
             </div>
           )}
@@ -123,23 +148,38 @@ export function EndScreen({ gameState, onPlayAgain }: EndScreenProps) {
         <div className="noir-card p-6 mb-6">
           <h2 className="font-display text-lg mb-4">Story Facts</h2>
           <div className="grid gap-2 md:grid-cols-2">
-            {gameState.facts.map(fact => (
+            {resolvedFacts.map(fact => (
               <div
                 key={fact.id}
-                className={cn(
-                  'p-3 rounded text-sm',
-                  fact.status === 'resolved' ? 'bg-coherence/10 border border-coherence/20' : 'bg-secondary'
-                )}
+                className="p-3 rounded text-sm bg-coherence/10 border border-coherence/20"
               >
-                <p className={cn(fact.status === 'resolved' && 'line-through opacity-70')}>
-                  {fact.text}
-                </p>
+                <p className="line-through opacity-70">{fact.text}</p>
                 <p className="text-xs text-muted-foreground mt-1">
-                  {fact.creatorName} • {fact.status === 'resolved' ? 'Resolved' : 'Open'}
+                  {fact.creatorName} • Resolved
                 </p>
               </div>
             ))}
           </div>
+
+          {openFacts.length > 0 && (
+            <div className="mt-4">
+              <div className="flex items-center gap-2 mb-2">
+                <AlertCircle className="w-4 h-4 text-tension" />
+                <p className="text-sm font-display text-tension">Loose threads ({openFacts.length} unresolved)</p>
+              </div>
+              <div className="grid gap-2 md:grid-cols-2">
+                {openFacts.map(fact => (
+                  <div key={fact.id} className="p-3 rounded text-sm bg-tension/10 border border-tension/20">
+                    <p>{fact.text}</p>
+                    <p className="text-xs text-muted-foreground mt-1">
+                      {fact.creatorName} • Scene {fact.sceneCreated}
+                      {fact.complications.length > 0 && ` • ${fact.complications.length} complication${fact.complications.length > 1 ? 's' : ''}`}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
 
         <div className="text-center">

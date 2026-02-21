@@ -15,6 +15,7 @@ const Index = () => {
     playCard,
     nextScene,
     adjustMeter,
+    addFact,
     markThemeMatch,
     finishScoring,
     retconFact,
@@ -43,6 +44,7 @@ const Index = () => {
           onNextScene={nextScene}
           onReset={resetGame}
           onRetcon={retconFact}
+          onAddFact={addFact}
         />
       );
     

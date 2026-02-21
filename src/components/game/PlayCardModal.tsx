@@ -37,6 +37,7 @@ export function PlayCardModal({ open, onClose, card, facts, tension, onConfirm }
   if (!card) return null;
 
   const needsFactSelection = ['Complicate', 'Callback', 'Resolve', 'Reveal'].includes(card.name);
+  const canTargetFact = needsFactSelection || card.name === 'Confront';
   const needsNarration = ['Introduce', 'Complicate', 'Confront'].includes(card.name) || 
                          card.type === 'element' || card.type === 'event';
 
@@ -65,7 +66,8 @@ export function PlayCardModal({ open, onClose, card, facts, tension, onConfirm }
     if (!canResolve) return false;
     if (needsFactSelection && !selectedFactId && availableFacts.length > 0) return false;
     if (needsChoice && !chosenEffect) return false;
-    if (needsNarration && !narrationText.trim() && card.name !== 'Callback') return false;
+    // Confront and Callback don't require narration text
+    if (needsNarration && !narrationText.trim() && card.name !== 'Callback' && card.name !== 'Confront') return false;
     return true;
   };
 
@@ -101,10 +103,12 @@ export function PlayCardModal({ open, onClose, card, facts, tension, onConfirm }
             </div>
           )}
 
-          {needsFactSelection && availableFacts.length > 0 && (
+          {canTargetFact && availableFacts.length > 0 && (
             <div>
               <p className="text-sm text-muted-foreground mb-2">
-                {card.name === 'Reveal' ? 'Select a secret to reveal:' : 'Select a fact to target:'}
+                {card.name === 'Reveal' ? 'Select a secret to reveal:'
+                  : card.name === 'Confront' ? 'Optional: Aim accusation at a fact:'
+                  : 'Select a fact to target:'}
               </p>
               <FactsList
                 facts={availableFacts}
@@ -115,7 +119,7 @@ export function PlayCardModal({ open, onClose, card, facts, tension, onConfirm }
             </div>
           )}
 
-          {needsFactSelection && availableFacts.length === 0 && (
+          {canTargetFact && availableFacts.length === 0 && needsFactSelection && (
             <div className="p-3 bg-secondary rounded text-sm text-muted-foreground">
               {card.name === 'Reveal' 
                 ? 'No secrets available to reveal.' 

@@ -11,6 +11,7 @@ export interface Player {
   themeAgenda: ThemeAgenda | null;
   hand: GameCard[];
   points: number;
+  themeBonus: number; // awarded during scoring phase (0–3)
   hasRerolled: boolean;
 }
 
