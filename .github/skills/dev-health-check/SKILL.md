@@ -19,7 +19,7 @@ user-invocable: true
 4. (Optional) If dev server is running, verify it responds on port 8080
 
 ## Helper script (PowerShell)
-- Run [scripts/dev-health.ps1](./scripts/dev-health.ps1)
+- Run `powershell -File .github/skills/dev-health-check/scripts/dev-health.ps1 -Port 8080`
 
 ## Notes
 - ESLint may emit `react-refresh/only-export-components` warnings in `src/components/ui/*`; treat warnings as acceptable unless they become errors.

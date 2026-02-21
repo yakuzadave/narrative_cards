@@ -36,7 +36,7 @@ All game logic lives in `src/hooks/useGameState.ts`. There is **one central hook
 - State persists to `localStorage` under key `'noir-narrative-game'`
 - Actions are `useCallback` closures returned from the hook and passed as props
 - **Every hook action must be wired end-to-end**: returned from hook → destructured in `Index.tsx` → passed as prop → UI trigger. See `feature-wiring.instructions.md`.
-
+    - **Every new hook action needs a unit test** in `useGameState.test.ts`. See `testing.instructions.md`.
 ### Key Files
 | File | Status | Purpose |
 |---|---|---|
@@ -85,7 +85,49 @@ npm install
 npm run dev        # Vite dev server (http://localhost:8080)
 npm run build      # tsc + vite build
 npm run lint       # ESLint
+npm test           # Vitest (run once)
+npm run test:watch # Vitest (watch mode)
 ```
+
+## Testing
+
+The project uses **Vitest + Testing Library**. See `testing.instructions.md` for the full guide.
+
+Quick rules:
+- Hook logic → `renderHook` + `act` in `src/hooks/*.test.ts`
+- Component smoke tests → `src/components/game/components.test.tsx`
+- Content validation → `src/data/gameContent.test.ts`
+- Components that use `Tooltip` must be wrapped in `<TooltipProvider>` in tests
+- Icon-only buttons (e.g. Meter ±) must be queried by `aria-label`, not text content:
+  ```typescript
+  screen.getByRole('button', { name: /increase tension/i })
+  ```
+- Every new hook action gets a unit test; every new widget gets a smoke test
+
+## Custom Agents
+
+Select from the agent picker for specialized workflows.
+
+| Agent | When to Use |
+|---|---|
+| `Feature Builder` | Implement new game mechanics, wire hook actions, build widgets/modals |
+| `Game Content Designer` | Design/review genre packs, characters, agendas, cards, prompts |
+| `Narrative Cards Playtest Fixer` | Debug runtime bugs, state regressions, playtest smoke |
+
+## Available Skills (slash commands)
+
+Type `/` in chat to invoke. Load the SKILL.md before executing.
+
+| Skill | When to Use |
+|---|---|
+| `wire-feature` | Adding any new hook action, button, or modal end-to-end |
+| `run-tests` | Running Vitest, diagnosing failures, fixing common patterns |
+| `game-mechanics` | Implementing Facts, scoring, scene progression, card dispatch |
+| `add-genre-pack` | Scaffolding a full new genre pack |
+| `choice-effects` | Adding or debugging `Choose: A OR B` event cards |
+| `scaffold-screen` | Creating a new phase screen component |
+| `ui-import-audit` | Fixing shadcn/ui missing exports or build errors |
+| `dev-health-check` | Verifying repo is in a runnable state after major changes |
 
 ## Practical Setup Rules (Hard)
 

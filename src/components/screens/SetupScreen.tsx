@@ -53,6 +53,7 @@ export function SetupScreen({ onStart }: SetupScreenProps) {
               {GENRE_PACKS.map((pack: GenrePack) => (
                 <button
                   key={pack.id}
+                  type="button"
                   onClick={() => setSelectedGenre(pack.id)}
                   className={cn(
                     'p-4 rounded border text-left transition-all',
@@ -84,6 +85,9 @@ export function SetupScreen({ onStart }: SetupScreenProps) {
             </Label>
             <div className="flex items-center justify-center gap-4">
               <button
+                type="button"
+                aria-label="Decrease player count"
+                title="Decrease player count"
                 onClick={() => setPlayerCount(Math.max(2, playerCount - 1))}
                 disabled={playerCount <= 2}
                 className={cn(
@@ -98,6 +102,9 @@ export function SetupScreen({ onStart }: SetupScreenProps) {
                 <span className="font-display text-2xl w-8 text-center">{playerCount}</span>
               </div>
               <button
+                type="button"
+                aria-label="Increase player count"
+                title="Increase player count"
                 onClick={() => setPlayerCount(Math.min(4, playerCount + 1))}
                 disabled={playerCount >= 4}
                 className={cn(

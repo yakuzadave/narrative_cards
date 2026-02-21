@@ -165,6 +165,7 @@ const ChartTooltipContent = React.forwardRef<
             const key = `${nameKey || item.name || item.dataKey || "value"}`;
             const itemConfig = getPayloadConfigFromPayload(config, item, key);
             const indicatorColor = color || item.payload.fill || item.color;
+            const resolvedIndicatorColor = String(indicatorColor ?? "currentColor");
 
             return (
               <div
@@ -182,20 +183,53 @@ const ChartTooltipContent = React.forwardRef<
                       <itemConfig.icon />
                     ) : (
                       !hideIndicator && (
-                        <div
-                          className={cn("shrink-0 rounded-[2px] border-[--color-border] bg-[--color-bg]", {
-                            "h-2.5 w-2.5": indicator === "dot",
-                            "w-1": indicator === "line",
-                            "w-0 border-[1.5px] border-dashed bg-transparent": indicator === "dashed",
-                            "my-0.5": nestLabel && indicator === "dashed",
-                          })}
-                          style={
-                            {
-                              "--color-bg": indicatorColor,
-                              "--color-border": indicatorColor,
-                            } as React.CSSProperties
-                          }
-                        />
+                        <>
+                          {indicator === "dot" && (
+                            <svg
+                              width="10"
+                              height="10"
+                              viewBox="0 0 10 10"
+                              className="h-2.5 w-2.5 shrink-0"
+                              aria-hidden="true"
+                            >
+                              <rect x="0" y="0" width="10" height="10" rx="2" fill={resolvedIndicatorColor} />
+                            </svg>
+                          )}
+
+                          {indicator === "line" && (
+                            <svg
+                              width="4"
+                              height="100"
+                              viewBox="0 0 4 100"
+                              preserveAspectRatio="none"
+                              className="h-auto w-1 shrink-0"
+                              aria-hidden="true"
+                            >
+                              <rect x="0" y="0" width="4" height="100" rx="1" fill={resolvedIndicatorColor} />
+                            </svg>
+                          )}
+
+                          {indicator === "dashed" && (
+                            <svg
+                              width="4"
+                              height="100"
+                              viewBox="0 0 4 100"
+                              preserveAspectRatio="none"
+                              className={cn("h-auto w-1 shrink-0", nestLabel && "my-0.5")}
+                              aria-hidden="true"
+                            >
+                              <line
+                                x1="2"
+                                y1="0"
+                                x2="2"
+                                y2="100"
+                                stroke={resolvedIndicatorColor}
+                                strokeWidth="1.5"
+                                strokeDasharray="4 4"
+                              />
+                            </svg>
+                          )}
+                        </>
                       )
                     )}
                     <div

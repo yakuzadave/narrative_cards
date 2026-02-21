@@ -42,7 +42,7 @@ export function getGenrePack(genre: string): GenrePack { ... }
 ## Procedure
 
 ### 1. Create or open `src/data/gameContent.ts`
-Use [GenrePackTemplate.ts](./assets/GenrePackTemplate.ts) as your guide.
+Use `assets/GenrePackTemplate.ts` as your guide.
 
 ### 2. Design Characters (minimum 4)
 One assigned to each player on setup. Rules:
