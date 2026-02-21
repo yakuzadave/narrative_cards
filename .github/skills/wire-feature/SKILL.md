@@ -10,6 +10,7 @@ user-invocable: true
 Every interactive feature in Narrative Cards must exist in all three layers simultaneously. Any layer left missing creates dead code.
 
 ## When to Use
+
 - Adding a new hook action to `useGameState.ts`
 - Adding a button or modal that calls a game rule
 - Connecting an existing hook action that's not yet in the UI
@@ -18,11 +19,13 @@ Every interactive feature in Narrative Cards must exist in all three layers simu
 ## Quick Verification Script
 
 Before or after changes, run:
+
 ```bash
 node .github/skills/wire-feature/scripts/check-wiring.cjs <actionName>
 ```
 
 This checks:
+
 - Layer 1a: action `const` defined in `useGameState.ts`
 - Layer 1b: action included in the hook's `return {}` object
 - Layer 2a: action destructured in `Index.tsx`
@@ -32,6 +35,7 @@ This checks:
 - Test: a unit test exists for the action
 
 Example output:
+
 ```
 ✅ Layer 1a: 'addFact' defined in useGameState.ts
 ✅ Layer 1b: 'addFact' included in hook return object
@@ -44,9 +48,10 @@ Example output:
 ### Layer 1 — Hook (`src/hooks/useGameState.ts`)
 
 1. Add the action as a `useCallback` closure:
+
 ```typescript
 const addFact = useCallback((text: string, creatorId: string) => {
-  setGameState(prev => ({
+  setGameState((prev) => ({
     ...prev,
     facts: [
       ...prev.facts,
@@ -54,7 +59,7 @@ const addFact = useCallback((text: string, creatorId: string) => {
         id: crypto.randomUUID(),
         text,
         creatorId,
-        status: 'open',
+        status: "open",
         isSecret: false,
         revealed: true,
         complications: [],
@@ -69,6 +74,7 @@ const addFact = useCallback((text: string, creatorId: string) => {
 2. Add the action name to the `return {}` object at the bottom of the hook.
 
 **Golden rules:**
+
 - Always spread with `{ ...prev, ... }` — never mutate directly
 - Cap meters: `Math.min(10, Math.max(0, prev.tension + delta))`
 - Append to arrays: `[...prev.arr, newItem]` — never `prev.arr.push()`
@@ -76,11 +82,13 @@ const addFact = useCallback((text: string, creatorId: string) => {
 ### Layer 2 — Router (`src/pages/Index.tsx`)
 
 1. Destructure from `useGameState()`:
+
 ```typescript
 const { ..., addFact } = useGameState();
 ```
 
 2. Pass as a prop in all relevant `case` blocks. **If the screen is `GameplayScreen`, add the prop to BOTH `'play'` AND `'scene-end'` cases** — they render the same component:
+
 ```typescript
 case 'play':
 case 'scene-end':
@@ -95,6 +103,7 @@ case 'scene-end':
 ### Layer 3 — UI (screen component)
 
 1. Add the prop to the `Props` interface:
+
 ```typescript
 interface GameplayScreenProps {
   ...
@@ -103,6 +112,7 @@ interface GameplayScreenProps {
 ```
 
 2. Add a visible trigger in JSX — button, form submit, or modal confirm:
+
 ```typescript
 <Button onClick={() => onAddFact(inputText, currentPlayer.id)}>
   Add Fact
@@ -114,13 +124,19 @@ interface GameplayScreenProps {
 ### Unit Test
 
 Add to `src/hooks/useGameState.test.ts`:
+
 ```typescript
-describe('addFact', () => {
-  it('adds a new open fact to state', () => {
+describe("addFact", () => {
+  it("adds a new open fact to state", () => {
     const result = startPlay();
-    act(() => result.current.addFact('The key is missing', result.current.gameState.players[0].id));
+    act(() =>
+      result.current.addFact(
+        "The key is missing",
+        result.current.gameState.players[0].id,
+      ),
+    );
     expect(result.current.gameState.facts).toHaveLength(1);
-    expect(result.current.gameState.facts[0].status).toBe('open');
+    expect(result.current.gameState.facts[0].status).toBe("open");
   });
 });
 ```
@@ -132,6 +148,7 @@ After wiring, update the **Current Action × UI Map** table in [feature-wiring.i
 ## Completion Criteria
 
 Run in order — all must pass:
+
 ```bash
 node .github/skills/wire-feature/scripts/check-wiring.cjs <actionName>
 npm run lint

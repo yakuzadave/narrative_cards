@@ -82,10 +82,10 @@ players: prev.players.map(p => {
 ```
 
 Points summary:
-| Role | Points earned |
-|---|---|
-| Resolver | +2 |
-| Creator (≠ resolver) | +1 |
+| Role                 | Points earned |
+| -------------------- | ------------- |
+| Resolver             | +2            |
+| Creator (≠ resolver) | +1            |
 
 ## Scene 9 — Resolve Required
 Before allowing `nextScene()` when `sceneCount === 9`:

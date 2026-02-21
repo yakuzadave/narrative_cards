@@ -2,11 +2,11 @@
 
 ## Points Sources
 
-| Source | Who earns | Amount | Phase |
-|---|---|---|---|
-| Resolve a Fact | Resolver | +2 pts | `play` / `scene-end` |
-| Create a resolved Fact | Creator (≠ resolver) | +1 pt | `play` / `scene-end` |
-| Theme agenda match | Any player | +1–3 pts each | `scoring` |
+| Source                 | Who earns            | Amount        | Phase                |
+| ---------------------- | -------------------- | ------------- | -------------------- |
+| Resolve a Fact         | Resolver             | +2 pts        | `play` / `scene-end` |
+| Create a resolved Fact | Creator (≠ resolver) | +1 pt         | `play` / `scene-end` |
+| Theme agenda match     | Any player           | +1–3 pts each | `scoring`            |
 
 ## Scoring Phase Flow
 
